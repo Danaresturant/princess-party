@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>أميرتا القصر - تلبيس ومكياج</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, Arial, sans-serif; }
+        body {
+            background: #2c1635;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* الشريط العلوي: اختيار الفتاة */
+        .top-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            z-index: 20;
+        }
+        .girl-btn {
+            padding: 6px 16px;
+            border: 2px solid #d81b60;
+            border-radius: 20px;
+            background: white;
+            color: #d81b60;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .girl-btn.active {
+            background: #d81b60;
+            color: white;
+            box-shadow: 0 2px 6px rgba(216, 27, 96, 0.4);
+        }
+
+        /* شريط ضبط مكان وحجم القطعة */
+        .adjust-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            padding: 5px;
+            background: rgba(44, 22, 53, 0.85);
+            color: white;
+            font-size: 11px;
+            z-index: 20;
+        }
+        .adj-btn {
+            background: #ff4081;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 9px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .adj-btn:active { transform: scale(0.92); }
+
+        /* مسرح القصر (الفتاتان معاً) */
+        .stage {
+            flex: 1;
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-end;
+            position: relative;
+            background-image: url('palacebg.jpg');
+            background-color: #f8bbd0;
+            background-size: cover;
+            background-position: center;
+            padding: 10px 5px;
+            overflow: hidden;
+        }
+        .character {
+            position: relative;
+            width: 48%;
+            max-width: 230px;
+            height: 88%;
+            transition: filter 0.25s ease;
+            cursor: pointer;
+        }
+        .character.selected {
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.9));
+        }
+
+        /* طبقات الملابس والمجوهرات */
+        .layer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+            transform-origin: center center;
+        }
+        .z-body     { z-index: 1; }
+        .z-makeup   { z-index: 2; }
+        .z-bottom   { z-index: 3; }
+        .z-top      { z-index: 4; }
+        .z-dress    { z-index: 5; }
+        .z-necklace { z-index: 6; }
+        .z-earring  { z-index: 7; }
+        .z-bracelet { z-index: 8; }
+        .z-ring     { z-index: 9; }
+
+        /* لوحة التحكم السفلية */
+        .controls {
+            background: white;
+            padding: 8px 10px 12px;
+            border-top-left-radius: 18px;
+            border-top-right-radius: 18px;
+            box-shadow: 0 -3px 12px rgba(0,0,0,0.2);
+            z-index: 20;
+        }
+        .tabs {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #f0f0f0;
+            scrollbar-width: none;
+        }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab-btn {
+            white-space: nowrap;
+            background: #fce4ec;
+            border: none;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #880e4f;
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: #d81b60;
+            color: white;
+        }
+
+        .items-grid {
+            display: none;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+        }
+        .items-grid::-webkit-scrollbar { display: none; }
+        .items-grid.active { display: flex; }
+
+        .item-card {
+            min-width: 60px;
+            height: 60px;
+            border: 2px solid #f8bbd0;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff9fb;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+            color: #d81b60;
+            text-align: center;
+            padding: 4px;
+            flex-shrink: 0;
+        }
+        .item-card img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <button class="girl-btn active" id="btn-girl1" onclick="selectGirl(1)">الفتاة الأولى</button>
+        <button class="girl-btn" id="btn-girl2" onclick="selectGirl(2)">الفتاة الثانية</button>
+    </div>
+
+    <!-- أزرار ضبط مكان وحجم القطعة المختارة -->
+    <div class="adjust-bar">
+        <span>ضبط القطعة:</span>
+        <button class="adj-btn" onclick="moveItem(0, -4)">⬆️</button>
+        <button class="adj-btn" onclick="moveItem(0, 4)">⬇️</button>
+        <button class="adj-btn" onclick="moveItem(-4, 0)">⬅️</button>
+        <button class="adj-btn" onclick="moveItem(4, 0)">➡️</button>
+        <button class="adj-btn" onclick="scaleItem(0.05)">➕</button>
+        <button class="adj-btn" onclick="scaleItem(-0.05)">➖</button>
+    </div>
+
+    <div class="stage">
+        <div class="character selected" id="girl1" onclick="selectGirl(1)">
+            <img src="girl1base.png" class="layer z-body" alt="الفتاة 1">
+            <img src="" class="layer z-makeup" id="girl1-makeup">
+            <img src="" class="layer z-bottom" id="girl1-bottom">
+            <img src="" class="layer z-top" id="girl1-top">
+            <img src="" class="layer z-dress" id="girl1-dress">
+            <img src="" class="layer z-necklace" id="girl1-necklace">
+            <img src="" class="layer z-earring" id="girl1-earring">
+            <img src="" class="layer z-bracelet" id="girl1-bracelet">
+            <img src="" class="layer z-ring" id="girl1-ring">
+        </div>
+
+        <div class="character" id="girl2" onclick="selectGirl(2)">
+            <img src="girl2base.png" class="layer z-body" alt="الفتاة 2">
+            <img src="" class="layer z-makeup" id="girl2-makeup">
+            <img src="" class="layer z-bottom" id="girl2-bottom">
+            <img src="" class="layer z-top" id="girl2-top">
+            <img src="" class="layer z-dress" id="girl2-dress">
+            <img src="" class="layer z-necklace" id="girl2-necklace">
+            <img src="" class="layer z-earring" id="girl2-earring">
+            <img src="" class="layer z-bracelet" id="girl2-bracelet">
+            <img src="" class="layer z-ring" id="girl2-ring">
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab('dress', this)">الفساتين</button>
+            <button class="tab-btn" onclick="openTab('top', this)">الكنزات</button>
+            <button class="tab-btn" onclick="openTab('bottom', this)">بناطيل وتنانير</button>
+            <button class="tab-btn" onclick="openTab('makeup', this)">المكياج</button>
+            <button class="tab-btn" onclick="openTab('necklace', this)">العقود</button>
+            <button class="tab-btn" onclick="openTab('earring', this)">الحلق</button>
+            <button class="tab-btn" onclick="openTab('bracelet', this)">الأساور</button>
+            <button class="tab-btn" onclick="openTab('ring', this)">الخواتم</button>
+        </div>
+
+        <div class="items-grid active" id="tab-dress">
+            <div class="item-card" onclick="wear('dress', '')">إزالة</div>
+            <div class="item-card" onclick="wear('dress', 'dress1.png')"><img src="dress1.png"></div>
+            <div class="item-card" onclick="wear('dress', 'dress2.png')"><img src="dress2.png"></div>
+            <div class="item-card" onclick="wear('dress', 'dress3.png')"><img src="dress3.png"></div>
+            <div class="item-card" onclick="wear('dress', 'dress4.png')"><img src="dress4.png"></div>
+            <div class="item-card" onclick="wear('dress', 'dress5.png')"><img src="dress5.png"></div>
+        </div>
+
+        <div class="items-grid" id="tab-top">
+            <div class="item-card" onclick="wear('top', '')">إزالة</div>
+            <div class="item-card" onclick="wear('top', 'top1.png')"><img src="top1.png"></div>
+            <div class="item-card" onclick="wear('top', 'top2.png')"><img src="top2.png"></div>
+        </div>
+
+        <div class="items-grid" id="tab-bottom">
+            <div class="item-card" onclick="wear('bottom', '')">إزالة</div>
+            <div class="item-card" onclick="wear('bottom', 'skirt1.png')"><img src="skirt1.png"></div>
+            <div class="item-card" onclick="wear('bottom', 'skirt2.png')"><img src="skirt2.png"></div>
+            <div class="item-card" onclick="wear('bottom', 'pants1.png')"><img src="pants1.png"></div>
+            <div class="item-card" onclick="wear('bottom', 'pants2.png')"><img src="pants2.png"></div>
+        </div>
+
+        <div class="items-grid" id="tab-makeup">
+            <div class="item-card" onclick="wear('makeup', '')">بدون</div>
+            <div class="item-card" onclick="wear('makeup', 'makeup1.png')"><img src="makeup1.png"></div>
+            <div class="item-card" onclick="wear('makeup', 'makeup2.png')"><img src="makeup2.png"></div>
+            <div class="item-card" onclick="wear('makeup', 'makeup3.png')"><img src="makeup3.png"></div>
+        </div>
+
+        <div class="items-grid" id="tab-necklace">
+            <div class="item-card" onclick="wear('necklace', '')">بدون</div>
+            <div class="item-card" onclick="wear('necklace', 'necklace1.png')"><img src="necklace1.png"></div>
+            <div class="item-card" onclick="wear('necklace', 'necklace2.png')"><img src="necklace2.png"></div>
+            <div class="item-card" onclick="wear('necklace', 'necklace3.png')"><img src="necklace3.png"></div>
+            <div class="item-card" onclick="wear('necklace', 'necklace4.png')"><img src="necklace4.png"></div>
+        </div>
+
+        <div class="items-grid" id="tab-earring">
+            <div class="item-card" onclick="wear('earring', '')">بدون</div>
+            <div class="item-card" onclick="wear('earring', 'earring1.png')"><img src="earring1.png"></div>
+            <div class="item-card" onclick="wear('earring', 'earring2.png')"><img src="earring2.png"></div>
+            <div class="item-card" onclick="wear('earring', 'earring3.png')"><img src="earring3.png"></div>
+        </div>
+
+        <div class="items-grid" id="tab-bracelet">
+            <div class="item-card" onclick="wear('bracelet', '')">بدون</div>
+            <div class="item-card" onclick="wear('bracelet', 'bracelet1.png')"><img src="bracelet1.png"></div>
+            <div class="item-card" onclick="wear('bracelet', 'bracelet2.png')"><img src="bracelet2.png"></div>
+            <div class="item-card" onclick="wear('bracelet', 'bracelet3.png')"><img src="bracelet3.png"></div>
+        </div>
+
+        <div class="items-grid" id="tab-ring">
+            <div class="item-card" onclick="wear('ring', '')">بدون</div>
+            <div class="item-card" onclick="wear('ring', 'ring1.png')"><img src="ring1.png"></div>
+            <div class="item-card" onclick="wear('ring', 'ring2.png')"><img src="ring2.png"></div>
+        </div>
+    </div>
+
+    <script>
+        let activeGirl = 1;
+        let activeCategory = 'dress';
+        let transforms = {};
+
+        function selectGirl(num) {
+            activeGirl = num;
+            document.getElementById('btn-girl1').classList.toggle('active', num === 1);
+            document.getElementById('btn-girl2').classList.toggle('active', num === 2);
+            document.getElementById('girl1').classList.toggle('selected', num === 1);
+            document.getElementById('girl2').classList.toggle('selected', num === 2);
+        }
+
+        function openTab(tabName, btn) {
+            activeCategory = tabName;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            document.querySelectorAll('.items-grid').forEach(g => g.classList.remove('active'));
+            document.getElementById('tab-' + tabName).classList.add('active');
+        }
+
+        function wear(category, fileName) {
+            activeCategory = category;
+            if (category === 'dress' && fileName !== '') {
+                document.getElementById(`girl${activeGirl}-top`).src = '';
+                document.getElementById(`girl${activeGirl}-bottom`).src = '';
+            }
+            if ((category === 'top' || category === 'bottom') && fileName !== '') {
+                document.getElementById(`girl${activeGirl}-dress`).src = '';
+            }
+
+            const key = `girl${activeGirl}-${category}`;
+            const el = document.getElementById(key);
+            el.src = fileName;
+
+            // ضبط حجم وموقع مبدئي ذكي للإكسسوارات الصغيرة
+            if (!transforms[key]) {
+                let initialScale = 1;
+                let initialY = 0;
+                if (category === 'necklace') { initialScale = 0.25; initialY = -65; }
+                if (category === 'earring')  { initialScale = 0.22; initialY = -105; }
+                if (category === 'bracelet') { initialScale = 0.18; initialY = 15; }
+                if (category === 'ring')     { initialScale = 0.12; initialY = 35; }
+                transforms[key] = { x: 0, y: initialY, scale: initialScale };
+            }
+            applyTransform(key);
+        }
+
+        function moveItem(dx, dy) {
+            const key = `girl${activeGirl}-${activeCategory}`;
+            if (!transforms[key]) transforms[key] = { x: 0, y: 0, scale: 1 };
+            transforms[key].x += dx;
+            transforms[key].y += dy;
+            applyTransform(key);
+        }
+
+        function scaleItem(ds) {
+            const key = `girl${activeGirl}-${activeCategory}`;
+            if (!transforms[key]) transforms[key] = { x: 0, y: 0, scale: 1 };
+            transforms[key].scale = Math.max(0.05, transforms[key].scale + ds);
+            applyTransform(key);
+        }
+
+        function applyTransform(key) {
+            const el = document.getElementById(key);
+            const t = transforms[key];
+            if (el && t) {
+                el.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.scale})`;
+            }
+        }
+    </script>
+</body>
+</html>
